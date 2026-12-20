@@ -93,6 +93,9 @@ function frame(now) {
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
+  // Holding a toggle/restart key down must fire once, not on every OS repeat:
+  // otherwise P flickers pause, M flickers mute and R restarts in a loop.
+  if (e.repeat && ['p', 'm', 'r', 'escape', 'enter', '1', '2', '3'].includes(k)) return;
   startAudio();
   if (k === 'm') { muted = toggleMute(); return; }
   if (screen === 'title') {
@@ -114,6 +117,14 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => { keys.clear(); if (screen === 'fly' && !shot) screen = 'pause'; });
+// Tab switch / minimising does not always fire blur first, so pause on hide too;
+// also drop any held pointer so steering does not stick when we come back.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    keys.clear(); pointer = null;
+    if (screen === 'fly' && !shot) { screen = 'pause'; setEngine(0, 0, false); }
+  }
+});
 
 function canvasPos(e) {
   const r = canvas.getBoundingClientRect();
